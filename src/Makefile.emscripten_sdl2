@@ -54,6 +54,11 @@ CXXFLAGS = $(OPT_FLAGS) $(WARNXX) -I. -I.. $(DEF_FLAGS) $(EXTRA)
 CFLAGS   += -s NO_EXIT_RUNTIME=0 -s TOTAL_MEMORY=134217728
 CXXFLAGS += -s NO_EXIT_RUNTIME=0 -s TOTAL_MEMORY=134217728
 
+# The page writes exec.bin, grom.bin and game.bin into the filesystem before
+# the emulator starts, so the filesystem and its run-dependency calls must
+# reach the page: nothing is embedded in this build.
+LFLAGS   += -s FORCE_FILESYSTEM=1 -s EXPORTED_RUNTIME_METHODS=FS,addRunDependency,removeRunDependency
+
 OBJS      = jzintv_em.$(O)
 PROG_SDL2 = $(B)/jzintv$(X)
 PROG_NULL = $(B)/jzintv_batch$(X)
@@ -97,7 +102,6 @@ OBJS += pads/pads_intv2pc.$(O)
 ##############################################################################
 ## Makefile.common includes all the subMakefiles and such
 ##############################################################################
-include emscripten/subMakefile
 include Makefile.common
 build: jzIntv
 
@@ -109,5 +113,4 @@ jzintv_em.$(O): file/file.h ivoice/ivoice.h icart/icart.h cp1600/req_q.h
 jzintv_em.$(O): bincfg/legacy.h bincfg/bincfg.h pads/pads_intv2pc.h
 jzintv_em.$(O): demo/demo.h cfg/cfg.h cfg/mapping.h misc/jzprint.h avi/avi.h
 jzintv_em.$(O): name/name.h misc/file_crc32.h jlp/jlp.h locutus/locutus_adapt.h
-jzintv_em.$(O): emscripten/web_files.h
 

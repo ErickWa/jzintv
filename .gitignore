@@ -1,0 +1,7 @@
+# Build products: the browser build writes objects beside their sources
+# and its output to bin/.
+*.o
+bin/jzintv.html
+bin/jzintv.js
+bin/jzintv.wasm
+.DS_Store

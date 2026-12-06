@@ -59,10 +59,53 @@ GROM (683A4158), and nothing here says they derive from them. Nothing says
 they do not, either, and a browser build here does not need them: **players
 supply their own BIOS**, which stays in their browser. So until the
 `emscripten` target gets its own file table, it does not build from this
-tree. That is the first change to come.
+tree as imported. The second commit makes it build (below).
 
-`src/emscripten/game.bin` stays. It is *Space Patrol*, licensed GPLv2+ by
-its authors (`game.cfg` says so), and its source is in `examples/spacepat/`.
+`src/emscripten/game.bin` was imported. It is *Space Patrol*, licensed GPLv2+
+by its authors (`game.cfg` says so), and its source is in `examples/spacepat/`.
+The second commit removed it with the rest of `src/emscripten/`, because only
+the embedding step used it.
+
+## The browser build
+
+```sh
+cd src
+make -f Makefile.emscripten_sdl2     # writes bin/jzintv.js and bin/jzintv.wasm
+```
+
+Built and booted with Emscripten 7.0.2 (Homebrew), in Chrome. On a Homebrew
+install whose own Node is missing, set `EM_NODE_JS` to a working `node`.
+
+**The page supplies every file.** Nothing is embedded: before the click that
+starts the emulator, the page writes `exec.bin`, `grom.bin` and `game.bin`,
+plus `game.cfg` if the game has one, to the root of Emscripten's filesystem,
+using `Module.FS`. It holds back start-up with `addRunDependency` until they
+are written. Both are exported for that purpose.
+
+What the second commit changed in `src/jzintv_em.c` and its Makefile, and
+why. These are the GPL's "prominent notices" of modification:
+
+- **No embedded file table.** Upstream registered `web_files.c` as a virtual
+  directory. That file was left out, so the registration and
+  `src/emscripten/` are gone.
+- **`-p /`**, because the compiled-in ROM path is that virtual directory.
+- **`exec.bin` and `grom.bin`** in place of upstream's stand-in names, and
+  **no `-s1`**, which turned on the ECS with a stand-in image. No ECS is
+  emulated.
+- **Click handlers on `#canvas`.** Upstream passed `0`, which current
+  Emscripten reads as a CSS selector and throws on, before `main` returns.
+- **No WebAudio unlock on click.** Upstream's called the SDL1 library's `SDL`
+  object, which an SDL2 build does not define. SDL2's port resumes its own
+  audio context on the first click or key.
+- **`FORCE_FILESYSTEM` and the exported runtime methods** at link, for the
+  page's use above.
+
+**What this has been checked against, and what it has not.** One homebrew
+game, built by the `intv` toolchain, booted to its title screen in Chrome,
+then took a held key as a button and the arrow keys as the disc. Nobody has
+listened to its sound in the browser, tried another browser, or played a
+commercial game in it. A key that automation pressed and released at once
+did not register; held for 200 ms, it did.
 
 **No BIOS image will ever be committed here.** EXEC, GROM, ECS and
 Intellivoice ROMs are Mattel's.

@@ -40,7 +40,6 @@
 #include "cfg/mapping.h"
 #include "cfg/cfg.h"
 
-#include "emscripten/web_files.h"
 #include <emscripten/html5.h>
 
 cfg_t intv;
@@ -206,10 +205,9 @@ LOCAL char *fixed_argv[] =
 {
     "jzintv",
     "-z640x480x32",
-    "-e", "miniexec.bin",
-    "-g", "minigrom.bin",
-    "-E", "fake_ecs.bin",
-    "-s1",
+    "-p", "/",  /* where the page writes the files, not config.h's $LZOE$ */
+    "-e", "exec.bin",
+    "-g", "grom.bin",
     "-r0",  /* Cannot use jzIntv's typical rate control */
     "-a44100",
     "game.bin",
@@ -246,7 +244,9 @@ int jzintv_entry_point(int argc, char *argv[])
     UNUSED(argc);
     UNUSED(argv);
 
-    lzoe_register("$LZOE$/", lzoe_web_files);
+    /* No embedded files: the page writes exec.bin, grom.bin and game.bin */
+    /* (and game.cfg, if the game has one) into Emscripten's filesystem    */
+    /* before the click that starts the emulator. See README.md.           */
 
     /* -------------------------------------------------------------------- */
     /*  Platform-specific initialization.                                   */
@@ -259,8 +259,12 @@ int jzintv_entry_point(int argc, char *argv[])
 
     jzintv_state = JZINTV_WAITCLICK;
     saw_click = 0;
-    emscripten_set_mousedown_callback(0, 0, 0, start_on_click_mouse);
-    emscripten_set_touchstart_callback(0, 0, 0, start_on_click_touch);
+    /* A 0 target meant "the default" to the Emscripten of 2020; today's  */
+    /* reads it as a CSS selector and throws before main finishes. The   */
+    /* canvas is the target, so a click elsewhere on the page (a file    */
+    /* picker, say) does not start the emulator.                        */
+    emscripten_set_mousedown_callback("#canvas", 0, 0, start_on_click_mouse);
+    emscripten_set_touchstart_callback("#canvas", 0, 0, start_on_click_touch);
     emscripten_set_main_loop(jzintv_state_machine, -60, 0);
 
     return 0;
@@ -516,14 +520,9 @@ LOCAL void start_on_click(void)
 {
     if (saw_click) return;
 
-    EM_ASM(
-        SDL.openAudioContext();
-        var buffer = SDL.audioContext.createBuffer(1, 1, 44100);
-        var source = SDL.audioContext.createBufferSource();
-        source.buffer = buffer;
-        source.connect(SDL.audioContext.destination);
-        source.start(0);
-    );
+    /* Upstream unlocked WebAudio here through the SDL1 library's `SDL`  */
+    /* object, which an SDL2 build does not define. SDL2's port resumes  */
+    /* its own audio context on the first click or key by itself.       */
 
     saw_click = 1;
 
