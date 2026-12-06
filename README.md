@@ -1,0 +1,75 @@
+# jzintv
+
+The source of **jzIntv**, Joe Zbiciak's Intellivision emulator and SDK-1600
+tools, as a public GPL-2 repository. It exists to back a browser build of
+the emulator. That build will be served to players, and the GPL requires its
+source to be available. Upstream's own README is `README.txt`, and the
+licence is `COPYING.txt`.
+
+This is not upstream and is not affiliated with Joe Zbiciak. The source of
+truth is his site: <http://spatula-city.org/~im14u2c/intv/>. The
+`lutris/jzintv` repository on GitHub is a 2014 snapshot.
+
+## What this repository holds
+
+The first commit is upstream's `jzintv-20200712-src.zip`, unmodified apart
+from the files listed below:
+
+- URL: `http://spatula-city.org/~im14u2c/intv/dl/jzintv-20200712-src.zip`
+- SHA-256: `b36b3b274d0fc05cb227818d4957f96620d23d8d6b7596c24f07675ced7129f3`
+
+`.gitattributes` turns off line-ending conversion, so every committed file is
+byte-for-byte what the archive holds. 726 of the files use CRLF line endings.
+To check the import, unzip the archive and diff it against the first commit.
+The only differences should be the 17 files below, plus this README and
+`.gitattributes`.
+
+Changes to the emulator come in later commits, each with its own message.
+
+## What was left out, and why
+
+Seventeen files in the archive are not here. Every one is a prebuilt binary,
+or embeds one, that this repository has no way to rebuild or vouch for. A
+public repository publishes whatever it holds, permanently, so it carries
+only what it can account for.
+
+| File | SHA-256 | Why |
+|---|---|---|
+| `bin/SDL.dll` | `c6d38fb535c7104e3898cc2e88ad43f524017797a64664e111fdc460102a8cb5` | Prebuilt Windows library; SDL's own licence, not GPL |
+| `bin/SDL2.dll` | `435b076407a5154bd0592e08d741e51baf9f60cffd56c6eac4efac505c7825f7` | Same |
+| `bin/libwinpthread-1.dll` | `3c12213f5d4640b0c8657326355676498e828246c56e585ae83d27fef5336bd8` | Prebuilt Windows library |
+| `examples/spacepat/exe/fixsum.exe` | `a89e6bdff924e568709e62baf5b0bef05614c53a7e810e39b7479d8ad13ac72f` | Prebuilt Windows tool |
+| `examples/spacepat/exe/makecity.exe` | `a034f38fd44ea5928105849568daa9b86c907eba752e6b8c60483fa29ab9a7a8` | Same |
+| `examples/spacepat/exe/makerock.exe` | `e19f855fb63f22258a16f2a6c1c1736025ed5bbae5d24fca036d5bae7de84c55` | Same |
+| `examples/spacepat/exe/maketmnt.exe` | `867ad51942407fba123040b8ef014b05d30a24a9e22414fd9888611af289c918` | Same |
+| `examples/spacepat/exe/mkfont16.exe` | `81b55f48981d679751894548087986dcd13912b2e8dd1a3ef43783b8919d6ff5` | Same |
+| `examples/spacepat/exe/pm16.exe` | `5381ff367842b9fa5a43150add7094bef56aa290d94c53982edcfd38a3b099bf` | Same |
+| `examples/spacepat/exe/profile.exe` | `5e4ab1465fd77518c14aa624d045bf35d0393fb6c8213fd794a379229c355e61` | Same |
+| `examples/spacepat/exe/sctc.exe` | `8980cdee2a1592d7f7f28bd080bf8f41dd729a5fac9fa9bac86d96ab9ca4ff98` | Same |
+| `examples/spacepat/exe/today.exe` | `19aa23b623b29eb5e40af289e4d286937a2786fe085c0e973321ece15a4bc384` | Same |
+| `examples/spacepat/exe/wasm3.exe` | `c55d661c449880cac8345c2013709753ff85a9b552cacdf9588ce17732b69760` | Same |
+| `src/emscripten/miniexec.bin` | `942724997e6123e28cd52fdb8a7789451977c58de6046a1b342774beffe1c0b4` | EXEC-sized image with no stated licence or provenance |
+| `src/emscripten/minigrom.bin` | `142388e519b116ed797a1c53ae3277f8c9bcce7fcc44db819dc10fe15cd28cee` | GROM-sized font image with no stated licence or provenance |
+| `src/emscripten/fake_ecs.bin` | `1df8949b2e345ab8c00cb81fb6b83686e20a4080f969e5cd8b8d520a07cdaba2` | ECS-sized image with no stated licence or provenance |
+| `src/emscripten/web_files.c` | `ef6a79142fe654cdbb611dabaa2563d965813a2b4e12bc7f3c3ab5bae3efd052` | Embeds the three images above, compressed, as C arrays |
+
+The three images are upstream's stand-ins for the console's BIOS, used to
+boot its web demo. Their CRC-32s are not those of Mattel's EXEC (CBCE86F7) or
+GROM (683A4158), and nothing here says they derive from them. Nothing says
+they do not, either, and a browser build here does not need them: **players
+supply their own BIOS**, which stays in their browser. So until the
+`emscripten` target gets its own file table, it does not build from this
+tree. That is the first change to come.
+
+`src/emscripten/game.bin` stays. It is *Space Patrol*, licensed GPLv2+ by
+its authors (`game.cfg` says so), and its source is in `examples/spacepat/`.
+
+**No BIOS image will ever be committed here.** EXEC, GROM, ECS and
+Intellivoice ROMs are Mattel's.
+
+## Other people's material in `doc/`
+
+`doc/` carries reference documents and images as upstream ships them, among
+them the Intellicart manual, CP1610 and SP0256 references and *De Re
+Intellivision*. Each keeps its own authors' copyright. The GPL covers
+jzIntv's code, not these documents.
