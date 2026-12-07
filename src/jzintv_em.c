@@ -275,6 +275,7 @@ void jzintv_state_machine(void)
     static int iter = 0;
     static double cycles = 0, rate, irate, then, now, icyc;
     static double next_cycles = 14934;
+    static double clock_base = 0;   /* cycles forgiven after a stall */
     static double disp_time, reset_time, curr_time;
     static uint32_t s_cnt = 0;
     static bool paused = 0;
@@ -345,6 +346,7 @@ void jzintv_state_machine(void)
         icyc   = 0;
         s_cnt  = 0;
         cycles = 0;
+        clock_base = 0;
         speed_resync(&(intv.speed));
 
         if (!intv.debugging)
@@ -357,6 +359,22 @@ void jzintv_state_machine(void)
 
       case JZINTV_RUNNING:
       {
+        /* Paced by the clock, not the display. This loop is called once */
+        /* per animation frame and runs one Intellivision frame, which  */
+        /* was the console's speed only at 60 Hz: a 120 Hz display ran   */
+        /* every game at double speed. So a refresh that finds the      */
+        /* emulator more than half a frame ahead of real time runs      */
+        /* nothing, and a stall (a hidden tab) is forgiven rather than  */
+        /* raced through.                                               */
+        {
+            const double ahead = cycles - (elapsed(0) + clock_base);
+
+            if (ahead > 14934 / 2)
+                return;
+            if (ahead < -4 * 14934)
+                clock_base = cycles - elapsed(0);
+        }
+
         if (cycles >= next_cycles && cycles - next_cycles > 5)
         {
             jzp_printf("cycles ahead: %lld %lld\n", (long long)cycles,
