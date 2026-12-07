@@ -1,0 +1,74 @@
+name: web
+
+# Builds the browser target (src/Makefile.emscripten_sdl2) on every push to
+# master. On a `web-v*` tag it also publishes jzintv.js, jzintv.wasm and
+# SHA256SUMS as a release of that tag, which is what lets a page serving the
+# build name its source exactly: this repository at that tag.
+#
+# Two jobs, so the one that can write releases runs nothing third-party:
+# setup-emsdk runs in `build`, whose token can only read, and is on a major
+# tag for that reason (the fleet's rule pins a third-party action by SHA only
+# where it shares a job with a secret).
+#
+# WHAT IT CANNOT SEE: whether the build runs. It compiles and links; nothing
+# here loads it in a browser. Emscripten is whatever setup-emsdk calls latest
+# on the day, recorded in the release's EMSCRIPTEN file, so two tags of the
+# same source can differ.
+
+on:
+  push:
+    branches: [master]
+    tags: ["web-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: mymindstorm/setup-emsdk@v16
+      - name: Build
+        working-directory: src
+        run: make -f Makefile.emscripten_sdl2 -j"$(nproc)"
+      - name: Hash
+        working-directory: bin
+        run: |
+          emcc --version | head -1 > EMSCRIPTEN
+          sha256sum jzintv.js jzintv.wasm > SHA256SUMS
+          cat EMSCRIPTEN SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web
+          path: |
+            bin/jzintv.js
+            bin/jzintv.wasm
+            bin/SHA256SUMS
+            bin/EMSCRIPTEN
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/web-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "jzintv's browser build, from this repository at $GITHUB_REF_NAME ($GITHUB_SHA)."
+            echo "Built by .github/workflows/web.yml with $(cat EMSCRIPTEN). README.md lists what changed from upstream."
+            echo
+            echo '```'
+            cat SHA256SUMS
+            echo '```'
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" jzintv.js jzintv.wasm SHA256SUMS EMSCRIPTEN \
+            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file notes.md

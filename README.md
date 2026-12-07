@@ -76,6 +76,11 @@ make -f Makefile.emscripten_sdl2     # writes bin/jzintv.js and bin/jzintv.wasm
 Built and booted with Emscripten 7.0.2 (Homebrew), in Chrome. On a Homebrew
 install whose own Node is missing, set `EM_NODE_JS` to a working `node`.
 
+CI (`.github/workflows/web.yml`) builds it on every push to `master`. A tag
+`web-v<n>` also publishes `jzintv.js`, `jzintv.wasm` and their hashes as a
+release of that tag; that release is what intv serves, so the source of any
+served build is this repository at the tag the page names.
+
 **The page supplies every file.** Nothing is embedded: before the click that
 starts the emulator, the page writes `exec.bin`, `grom.bin` and `game.bin`,
 plus `game.cfg` if the game has one, to the root of Emscripten's filesystem,
