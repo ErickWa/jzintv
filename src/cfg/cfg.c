@@ -1482,6 +1482,12 @@ skip_ecs:;
         fprintf(stderr, "WARNING:  Failed to initialize sound.  Disabled.\n");
         cfg->audio_rate = 0;
     }
+    /* The PSGs below generate at this rate, and the device may not have   */
+    /* given the one asked for: a browser plays at its own, 48 kHz where   */
+    /* -a asked 44.1. Generating at the requested rate, the PSGs ran 9%    */
+    /* sharp and fell behind the device.                                   */
+    else if (cfg->audio_rate)
+        cfg->audio_rate = cfg->snd.rate;
 
     if (cp1600_init(&cfg->cp1600, 0x1000, 0x1004, rand_mem))
     {

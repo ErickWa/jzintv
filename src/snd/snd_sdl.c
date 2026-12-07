@@ -454,7 +454,8 @@ LOCAL void snd_fill(void *udata, uint8_t *stream, int len)
             memcpy(stream, snd->mixbuf.dirty[0], len);
         } else
         {
-#if !defined(__EMSCRIPTEN__)
+            /* Compiled out of the browser build too, until web-v3: with  */
+            /* the conversion set up but never run, web-v2 stayed silent. */
             SDL_AudioCVT  *cvt = snd->pvt->audio_cvt;
 
             cvt->len = len / cvt->len_ratio;
@@ -463,7 +464,6 @@ LOCAL void snd_fill(void *udata, uint8_t *stream, int len)
             SDL_ConvertAudio(cvt);
 
             memcpy(stream, cvt->buf, len);
-#endif
         }
 
         /* ---------------------------------------------------------------- */
