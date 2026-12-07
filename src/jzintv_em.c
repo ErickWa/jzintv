@@ -276,7 +276,7 @@ void jzintv_state_machine(void)
     static double cycles = 0, rate, irate, then, now, icyc;
     static double next_cycles = 14934;
     static double clock_base = 0;   /* cycles forgiven after a stall */
-    static double disp_time, reset_time, curr_time;
+    static double disp_time, curr_time;
     static uint32_t s_cnt = 0;
     static bool paused = 0;
     static char title[128];
@@ -303,7 +303,6 @@ void jzintv_state_machine(void)
       case JZINTV_RELOAD:
       {
         disp_time = get_time();
-        reset_time = disp_time;
 
         memset(&intv, 0, sizeof(intv));
 
@@ -346,6 +345,7 @@ void jzintv_state_machine(void)
         icyc   = 0;
         s_cnt  = 0;
         cycles = 0;
+        next_cycles = 14934;    /* with cycles, or the first call runs to it */
         clock_base = 0;
         speed_resync(&(intv.speed));
 
@@ -502,12 +502,12 @@ void jzintv_state_machine(void)
     #endif
                 }
 
-                if (curr_time > (reset_time + 60.0))
-                {
-                    reset_time = curr_time;
-                    then = elapsed(1);
-                    cycles = icyc = 0;
-                }
+                /* Upstream reset cycles and the clock here every 60 s, to  */
+                /* keep the rate above fresh, but not next_cycles: the next */
+                /* call then ran a whole minute of console time at once.    */
+                /* Players saw a frozen tab, and the game a minute ahead:   */
+                /* the lamp "burning out at random". The rate is printed by */
+                /* nobody here, so the reset is gone rather than fixed.     */
             }
 
             if (do_reset)
