@@ -675,7 +675,10 @@ int snd_init(snd_t *snd, int rate, char *raw_file,
                 goto fail;
             }
 
-#if !defined(__EMSCRIPTEN__)
+            /* The browser build used to skip this call and fail outright:   */
+            /* upstream's web port was SDL1. Under SDL2, Emscripten always   */
+            /* hands back 32-bit float audio, so without the conversion the  */
+            /* browser build had no sound at all.                            */
             if (SDL_BuildAudioCVT
                 (
                     audio_cvt,
@@ -688,7 +691,6 @@ int snd_init(snd_t *snd, int rate, char *raw_file,
                     actual->channels,
                     actual->freq
                 ) <= 0)
-#endif
             {
                 fprintf(stderr, "snd_init: Could not set up SDL_AudioCVT\n");
                 goto fail;
