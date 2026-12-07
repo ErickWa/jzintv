@@ -73,8 +73,10 @@ cd src
 make -f Makefile.emscripten_sdl2     # writes bin/jzintv.js and bin/jzintv.wasm
 ```
 
-Built and booted with Emscripten 7.0.2 (Homebrew), in Chrome. On a Homebrew
-install whose own Node is missing, set `EM_NODE_JS` to a working `node`.
+First built and booted locally with Emscripten 7.0.2 (Homebrew), in Chrome.
+On a Homebrew install whose own Node is missing, set `EM_NODE_JS` to a
+working `node`. Released builds come from CI instead, and each release's
+`EMSCRIPTEN` file records the version that made it (`web-v1`: 7.0.3).
 
 CI (`.github/workflows/web.yml`) builds it on every push to `master`. A tag
 `web-v<n>` also publishes `jzintv.js`, `jzintv.wasm` and their hashes as a
