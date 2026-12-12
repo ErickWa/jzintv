@@ -216,6 +216,33 @@ LOCAL char *fixed_argv[] =
 
 LOCAL int fixed_argc = sizeof(fixed_argv) / sizeof(fixed_argv[0]);
 
+/* A JLP save file: when the page writes /save.jlp before the click, the  */
+/* game gets --jlp-savegame=/save.jlp, so JLP flash writes land in that   */
+/* file, where the page can read them back and keep them. The flag turns */
+/* JLP on, so it is passed only when the page asks for it by the file.   */
+LOCAL char *save_argv[sizeof(fixed_argv) / sizeof(fixed_argv[0]) + 1];
+LOCAL int   save_argc;
+
+LOCAL char **game_argv(int *argc)
+{
+    FILE *f = fopen("/save.jlp", "rb");
+    int i, n = 0;
+
+    if (!f) { *argc = fixed_argc; return fixed_argv; }
+    fclose(f);
+
+    /* The same arguments, with the save file just before game.bin. */
+    for (i = 0; fixed_argv[i]; i++)
+    {
+        if (!fixed_argv[i + 1]) save_argv[n++] = "--jlp-savegame=/save.jlp";
+        save_argv[n++] = fixed_argv[i];
+    }
+    save_argv[n] = NULL;
+    save_argc = n + 1;
+    *argc = save_argc;
+    return save_argv;
+}
+
 enum jzintv_state
 {
     JZINTV_WAITCLICK,
@@ -306,7 +333,11 @@ void jzintv_state_machine(void)
 
         memset(&intv, 0, sizeof(intv));
 
-        cfg_init(&intv, fixed_argc, fixed_argv);
+        {
+            int argc;
+            char **argv = game_argv(&argc);
+            cfg_init(&intv, argc, argv);
+        }
         init_disp_width(0);
         jzp_flush();
 
