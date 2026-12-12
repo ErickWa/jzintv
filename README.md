@@ -106,7 +106,7 @@ why. These are the GPL's "prominent notices" of modification:
   audio context on the first click or key.
 - **`FORCE_FILESYSTEM` and the exported runtime methods** at link, for the
   page's use above.
-- **A JLP save file when the page asks for one** (`web-v2`). If the page has
+- **A JLP save file when the page asks for one** (`web-v6`). If the page has
   written `/save.jlp` before the click, the emulator starts with
   `--jlp-savegame=/save.jlp`, so a JLP game's flash writes land in that file
   and the page can keep it, in IndexedDB, between visits. The flag also
