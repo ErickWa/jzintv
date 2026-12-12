@@ -1,0 +1,52 @@
+##############################################################################
+## The SDK's assembler, as1600, and IntyBASIC (a separate BSD-2 project whose
+## source the caller unpacks and names as INTYBASIC), built as ES modules for
+## a browser: a page compiles an IntyBASIC program with them in a worker,
+## writing its files into each module's in-memory filesystem and calling
+## callMain with the same arguments as the native tools.
+##
+##   make -f Makefile.emscripten_tools INTYBASIC=<IntyBASIC source dir>
+##
+## Objects go to webtools/, apart from the emulator build's. The object list
+## is the native as1600's (asm/subMakefile and the files it pulls in).
+##############################################################################
+B  = ../bin
+OD = webtools
+CC  = emcc -fwrapv
+CXX = em++ --std=c++14 -fwrapv
+FLAGS = -O2 -I. -I..
+LINK  = -sMODULARIZE -sEXPORT_ES6 -sEXPORTED_RUNTIME_METHODS=FS,callMain \
+        -sINVOKE_RUN=0 -sALLOW_MEMORY_GROWTH -sFORCE_FILESYSTEM \
+        -sENVIRONMENT=web,worker,node
+
+AS_SRC  = asm/as1600.tab asm/fraosub asm/frapsub asm/frasmain asm/cpp_main
+AS_SRC += asm/fryylex asm/intermed asm/memo_string asm/collect asm/intvec
+AS_SRC += icart/icartrom icart/icartbin icart/icarttag icart/icarttag_authors
+AS_SRC += misc/crc16 misc/types plat/plat_gen plat/gnu_getopt
+AS_SRC += imasm/c_wrap imasm/parser imasm/token imasm/strfifo
+AS_SRC += bincfg/bincfg bincfg/bincfg_grmr.tab bincfg/bincfg_lex
+AS_SRC += metadata/metadata metadata/cfgvar_metadata metadata/icarttag_metadata
+AS_SRC += minilzo/minilzo file/file lzoe/lzoe misc/ll misc/printer svn_revision
+AS_OBJ  = $(addprefix $(OD)/,$(addsuffix .o,$(AS_SRC)))
+
+IB_SRC  = node microcode code IntyBASIC
+
+all: $(B)/as1600.mjs $(B)/intybasic.mjs
+
+$(B)/as1600.mjs: $(AS_OBJ)
+	$(CXX) -O2 -o $@ $(AS_OBJ) $(LINK) -sEXPORT_NAME=AS1600
+
+$(B)/intybasic.mjs: $(addprefix $(INTYBASIC)/,$(addsuffix .cpp,$(IB_SRC)))
+	@test -n "$(INTYBASIC)" || (echo "set INTYBASIC to IntyBASIC's source"; false)
+	$(CXX) -O2 -o $@ $^ $(LINK) -sEXPORT_NAME=IntyBASIC
+
+$(OD)/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(FLAGS) -c $< -o $@
+
+$(OD)/%.o: %.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(FLAGS) -c $< -o $@
+
+clean:
+	rm -rf $(OD) $(B)/as1600.mjs $(B)/as1600.wasm $(B)/intybasic.mjs $(B)/intybasic.wasm

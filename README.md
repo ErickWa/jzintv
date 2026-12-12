@@ -119,6 +119,15 @@ why. These are the GPL's "prominent notices" of modification:
   to nothing by default, keys of their own. An ECS game also needs
   `/ecs.bin`, which the page writes beside the EXEC and GROM, and which
   jzIntv already reads from `-p /` when the game's `.cfg` asks for the ECS.
+- **The assembler and IntyBASIC for the browser** (`web-v8`).
+  `src/Makefile.emscripten_tools` builds as1600, from this repository, and
+  IntyBASIC 1.5.1, nanochess's BSD-2 compiler, from its release tarball
+  (held to a SHA-256 in `web.yml`), as ES modules with an in-memory
+  filesystem and `callMain`, so the `intv` editor can compile a program in
+  the page. Run in Node on the `intv` engines, both wrote byte for byte the
+  `.bin` and `.cfg` the native tools write. IntyBASIC is not part of jzIntv
+  and keeps its own licence (`LICENSE` in its tarball); the release carries
+  it here only because this is where the browser builds are made.
 
 **What this has been checked against, and what it has not.** One homebrew
 game, built by the `intv` toolchain, booted to its title screen in Chrome,

@@ -5,3 +5,10 @@ bin/jzintv.html
 bin/jzintv.js
 bin/jzintv.wasm
 .DS_Store
+bin/as1600.mjs
+bin/as1600.wasm
+bin/intybasic.mjs
+bin/intybasic.wasm
+src/webtools/
+src/IntyBASIC-*/
+src/intybasic.tgz

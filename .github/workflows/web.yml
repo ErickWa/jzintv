@@ -1,7 +1,8 @@
 name: web
 
-# Builds the browser target (src/Makefile.emscripten_sdl2) on every push to
-# master. On a `web-v*` tag it also publishes jzintv.js, jzintv.wasm and
+# Builds the browser target (src/Makefile.emscripten_sdl2), and as1600 and
+# IntyBASIC for the browser (src/Makefile.emscripten_tools), on every push to
+# master. On a `web-v*` tag it also publishes them and
 # SHA256SUMS as a release of that tag, which is what lets a page serving the
 # build name its source exactly: this repository at that tag.
 #
@@ -32,11 +33,22 @@ jobs:
       - name: Build
         working-directory: src
         run: make -f Makefile.emscripten_sdl2 -j"$(nproc)"
+      # The assembler and IntyBASIC for a page that compiles in the browser
+      # (src/Makefile.emscripten_tools). IntyBASIC is nanochess's BSD-2
+      # release, held to the SHA-256 that ErickWa/intv's toolchain manifest
+      # pins for the same tarball, so both compile with the same source.
+      - name: Build the compiler tools
+        working-directory: src
+        run: |
+          curl -sSfL --max-time 120 -o intybasic.tgz https://github.com/nanochess/IntyBASIC/archive/refs/tags/v1.5.1.tar.gz
+          echo "82e63b0d4bd9f6c09345bb17ed2df168e19215ec29a1b59837833676f0155348  intybasic.tgz" | sha256sum -c -
+          tar xzf intybasic.tgz
+          make -f Makefile.emscripten_tools -j"$(nproc)" INTYBASIC="$PWD/IntyBASIC-1.5.1"
       - name: Hash
         working-directory: bin
         run: |
           emcc --version | head -1 > EMSCRIPTEN
-          sha256sum jzintv.js jzintv.wasm > SHA256SUMS
+          sha256sum jzintv.js jzintv.wasm as1600.mjs as1600.wasm intybasic.mjs intybasic.wasm > SHA256SUMS
           cat EMSCRIPTEN SHA256SUMS
       - uses: actions/upload-artifact@v7
         with:
@@ -44,6 +56,10 @@ jobs:
           path: |
             bin/jzintv.js
             bin/jzintv.wasm
+            bin/as1600.mjs
+            bin/as1600.wasm
+            bin/intybasic.mjs
+            bin/intybasic.wasm
             bin/SHA256SUMS
             bin/EMSCRIPTEN
           if-no-files-found: error
@@ -70,5 +86,5 @@ jobs:
             cat SHA256SUMS
             echo '```'
           } > notes.md
-          gh release create "$GITHUB_REF_NAME" jzintv.js jzintv.wasm SHA256SUMS EMSCRIPTEN \
+          gh release create "$GITHUB_REF_NAME" jzintv.js jzintv.wasm as1600.mjs as1600.wasm intybasic.mjs intybasic.wasm SHA256SUMS EMSCRIPTEN \
             --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file notes.md
