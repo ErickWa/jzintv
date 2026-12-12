@@ -2,7 +2,7 @@ name: web
 
 # Builds the browser target (src/Makefile.emscripten_sdl2), and as1600 and
 # IntyBASIC for the browser (src/Makefile.emscripten_tools), on every push to
-# master. On a `web-v*` tag it also publishes them and
+# any branch. On a `web-v*` tag it also publishes them and
 # SHA256SUMS as a release of that tag, which is what lets a page serving the
 # build name its source exactly: this repository at that tag.
 #
@@ -18,7 +18,7 @@ name: web
 
 on:
   push:
-    branches: [master]
+    branches: ["**"]
     tags: ["web-v*"]
 
 permissions:
