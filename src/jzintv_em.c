@@ -216,25 +216,39 @@ LOCAL char *fixed_argv[] =
 
 LOCAL int fixed_argc = sizeof(fixed_argv) / sizeof(fixed_argv[0]);
 
-/* A JLP save file: when the page writes /save.jlp before the click, the  */
-/* game gets --jlp-savegame=/save.jlp, so JLP flash writes land in that   */
-/* file, where the page can read them back and keep them. The flag turns */
-/* JLP on, so it is passed only when the page asks for it by the file.   */
-LOCAL char *save_argv[sizeof(fixed_argv) / sizeof(fixed_argv[0]) + 1];
+/* Files the page may write before the click, each turning on a flag:     */
+/*   /save.jlp  --jlp-savegame=/save.jlp: JLP flash writes land in that   */
+/*              file, where the page can read them back and keep them.    */
+/*              The flag turns JLP on, so it is passed only when asked.   */
+/*   /hack.kbd  --kbdhackfile=/hack.kbd: key bindings added to the        */
+/*              defaults, such as keys for the ECS's controllers 3 and 4, */
+/*              which jzIntv binds to nothing by default (web-v7).        */
+LOCAL char *save_argv[sizeof(fixed_argv) / sizeof(fixed_argv[0]) + 2];
 LOCAL int   save_argc;
+
+LOCAL int exists(const char *name)
+{
+    FILE *f = fopen(name, "rb");
+    if (!f) return 0;
+    fclose(f);
+    return 1;
+}
 
 LOCAL char **game_argv(int *argc)
 {
-    FILE *f = fopen("/save.jlp", "rb");
     int i, n = 0;
+    const int save = exists("/save.jlp"), hack = exists("/hack.kbd");
 
-    if (!f) { *argc = fixed_argc; return fixed_argv; }
-    fclose(f);
+    if (!save && !hack) { *argc = fixed_argc; return fixed_argv; }
 
-    /* The same arguments, with the save file just before game.bin. */
+    /* The same arguments, with the asked-for flags just before game.bin. */
     for (i = 0; fixed_argv[i]; i++)
     {
-        if (!fixed_argv[i + 1]) save_argv[n++] = "--jlp-savegame=/save.jlp";
+        if (!fixed_argv[i + 1])
+        {
+            if (save) save_argv[n++] = "--jlp-savegame=/save.jlp";
+            if (hack) save_argv[n++] = "--kbdhackfile=/hack.kbd";
+        }
         save_argv[n++] = fixed_argv[i];
     }
     save_argv[n] = NULL;

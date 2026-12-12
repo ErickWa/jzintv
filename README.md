@@ -97,8 +97,9 @@ why. These are the GPL's "prominent notices" of modification:
   `src/emscripten/` are gone.
 - **`-p /`**, because the compiled-in ROM path is that virtual directory.
 - **`exec.bin` and `grom.bin`** in place of upstream's stand-in names, and
-  **no `-s1`**, which turned on the ECS with a stand-in image. No ECS is
-  emulated.
+  **no `-s1`**, which turned on the ECS with a stand-in image. The ECS is
+  emulated only when a game's `.cfg` asks for it, from the player's own
+  `/ecs.bin`.
 - **Click handlers on `#canvas`.** Upstream passed `0`, which current
   Emscripten reads as a CSS selector and throws on, before `main` returns.
 - **No WebAudio unlock on click.** Upstream's called the SDL1 library's `SDL`
@@ -111,6 +112,13 @@ why. These are the GPL's "prominent notices" of modification:
   `--jlp-savegame=/save.jlp`, so a JLP game's flash writes land in that file
   and the page can keep it, in IndexedDB, between visits. The flag also
   turns JLP on, so without the file the arguments are exactly as before.
+- **Key bindings when the page asks for them** (`web-v7`). If the page has
+  written `/hack.kbd` before the click, the emulator starts with
+  `--kbdhackfile=/hack.kbd`, whose bindings add to the defaults: the `intv`
+  player uses it to give the ECS's controllers 3 and 4, which jzIntv binds
+  to nothing by default, keys of their own. An ECS game also needs
+  `/ecs.bin`, which the page writes beside the EXEC and GROM, and which
+  jzIntv already reads from `-p /` when the game's `.cfg` asks for the ECS.
 
 **What this has been checked against, and what it has not.** One homebrew
 game, built by the `intv` toolchain, booted to its title screen in Chrome,
